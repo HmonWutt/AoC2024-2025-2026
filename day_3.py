@@ -23,22 +23,25 @@ def find_squares(input):
                 continue
 
             square_size = right_col - left_col
-            if (top_row, right_col) in input:
-                bottom_row = top_row + square_size
-                if (bottom_row, right_col) in input:
-                    if (bottom_row, left_col) in input:
-                        square = (
-                            top_row,
-                            left_col,
-                            top_row,
-                            right_col,
-                            bottom_row,
-                            right_col,
-                            bottom_row,
-                            left_col,
-                        )
-                        if square not in squares:
-                            squares.add(square)
+            if (top_row, right_col) not in input:
+                continue
+            bottom_row = top_row + square_size
+            if (bottom_row, right_col) not in input:
+                continue
+            if (bottom_row, left_col) not in input:
+                continue
+            square = (
+                top_row,
+                left_col,
+                top_row,
+                right_col,
+                bottom_row,
+                right_col,
+                bottom_row,
+                left_col,
+            )
+            if square not in squares:
+                squares.add(square)
     return squares
 
 
