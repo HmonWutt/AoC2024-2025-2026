@@ -54,8 +54,6 @@ def button_to_display(instructions):
                 else:
                     new = new + each
             total = new
-
-            # print(old, "...................", new)
         else:
             if len(total) <= 1:
                 total = ""
@@ -93,8 +91,6 @@ def divide_octal_by_two(octal_str):
 
 
 def press_button(button, current):
-    if current == "0":
-        print(current)
     new_num = ""
     if len(button) == 1:
         new_num = current + button
@@ -102,53 +98,37 @@ def press_button(button, current):
         original = button[0]
         repacement = button[-1]
         new_num = current.replace(original, repacement)
-        # print(original, "->", repacement)
-        # if current == new_num:
-        #     print(current, ",", new_num)
     elif button == "oct":
         octal = decimal_to_octal(int(current), "")
-        if octal == "":
-            new_num = 0
-        else:
-            new_num = octal
+        new_num = octal or "0"
     elif button[0] == "*":
         num = int(button[1:])
         new_num = int(current) * num
-        if new_num == 0:
-            print(current, "*", num, "=", new_num)
     elif button[0] == "/":
         num = int(button[1:])
         new_num = math.floor(int(current) / num)
-        if new_num == 1:
-            print(current, "/", num, "=", new_num)
     else:
         if len(current) <= 1:
-            return "0"
+            return ""
         new_num = current[:-1]
-    if int(new_num) > 10000:
-        # print("overshoot: ", new_num)
+    if int(new_num) > 9999:
         new_num = current
-        # print(new_num)
     return str(new_num)
 
 
 # input = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 input = "[/2] [0->1] [1->9] [bksp] [*5] [2] [9] [*8] [oct]"
-# seed = main(input)
 
 buttons = extract_instruction(input)
 seen = set([])
 d = deque(["0"])
 while d:
     current = d.popleft()
-    # if "0" in current:
-    #     print(current)
     for button in buttons:
         new_num = press_button(button, current)
         if new_num:
             if int(new_num) not in seen:
                 seen.add(int(new_num))
-                # print(new_num)
                 d.append(new_num)
-print(len(seen))
+
 print(sum(list(seen)))
