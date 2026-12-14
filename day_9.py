@@ -11,7 +11,14 @@ L...#...-.
 ..||..-.-.
 .........."""
 
-board = input.split("\n")
+
+def read_file(file_path):
+    with open(file_path, "r") as f:
+        lines = f.read().split("\n")
+    return lines[:-1]
+
+
+board = read_file("input.txt")
 new_board = []
 for row in board:
     new_row = []
@@ -65,7 +72,7 @@ def find_trace_pattern(x, y, board):
         if board[x_up][y] == "L" or board[x_up][y] == "J":
             options.discard("L")
             options.discard("J")
-            options.discard("-")
+            options.discard("|")
         if board[x_up][y] == "#":
             options.discard("|")
             options.discard("J")
@@ -187,33 +194,34 @@ dict = {
 }
 nums = []
 count = 0
-print(total)
-while count < total:
-    for x in range(x_limit):
-        for y in range(y_limit):
-            # print(x, y)
+x = 0
+y = 0
+while count < total * 10:
+    for x in range(x_limit - 1, -1, -1):
+        for y in range(y_limit - 1, -1, -1):
             pattern = new_board[x][y]
-            if pattern == "#":
-                continue
             if pattern == ".":
                 options = find_trace_pattern(x, y, new_board)
                 if len(options) == 0:
                     count += 1
-                if len(options) == 1:
+                elif len(options) == 1:
                     count += 1
                     resulting_pattern = options[0]
                     new_board[x][y] = resulting_pattern
-                    print(x, y, resulting_pattern)
-                    [print(i) for i in new_board]
-                    print()
-print(traces)
+                    # print(x, y, resulting_pattern)
+                    # [print(i) for i in new_board]
+                    # print()
+                else:
+                    count += 1
+            # print(count, total)
+# print(traces)
 cnt = Counter(traces)
-print(cnt)
+# print(cnt)
 total = 0
 for key, count in cnt.items():
     mul = dict[key]
     num = mul * count
     total += num
-print(total)
-print(sum(nums))
+# print(total)
+# print(sum(nums))
 print(printing_cost(new_board))
