@@ -77,7 +77,9 @@ def get_position_of_shelters_and_robots(maze):
     return shelters, robots
 
 
-def get_distance_of_every_tile_from_shelter(end, start, x_limit, y_limit, maze):
+def get_distance_of_every_tile_from_shelter(end, start, maze):
+    x_limit = len(maze)
+    y_limit = len(maze[0])
     dict = defaultdict(int)
     q = deque([(end, 0)])
     visited = set()
@@ -103,24 +105,94 @@ def get_distance_of_every_tile_from_shelter(end, start, x_limit, y_limit, maze):
     return dict
 
 
-maze = """#########################
-#@..#...#@....#.#@......#
-#.#.#.#.#.#####.#.#.#####
-#.#...#.#.#.....#.#.....#
-#.#######.#.###.#.#####.#
-#...#...#.#...#.#.#...#.#
-#.#.#.###.###.#.#.###.#.#
-#.#....S#.....#S#...#..S#
-#########################""".split("\n")
+maze = """###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################""".split("\n")
 
 shelters, robots = get_position_of_shelters_and_robots(maze)
 print(shelters, robots)
 x_limit = len(maze)
 y_limit = len(maze[0])
+distance_dict = {}
 for i in range(len(robots)):
     shelter = shelters[i]
     robot = robots[i]
-    distance = get_distance_of_every_tile_from_shelter(
-        shelter, robot, x_limit, y_limit, maze
-    )
-    print(distance)
+    distance = get_distance_of_every_tile_from_shelter(shelter, robot, maze)
+    distance_dict = distance_dict | distance
+
+
+def get_heuristic(current, goal):
+    return abs(current[0] - goal[0]) + abs(current[1] - goal[1])
+
+
+def all_in_shelter(robots, maze):
+    all = True
+    for x, y in robots:
+        if maze[x][y] != "S":
+            return False
+    return True
+
+
+def move_all(robots, next, maze):
+    x_limit = len(maze)
+    y_limit = len(maze[0])
+    new_coordinates = []
+    x, y = next
+    for xr, yr in robots:
+        xn = xr + x
+        yn = yr + x
+        if (
+            maze[xn][yn] == "#"
+            or xn < 0
+            or xn >= x_limit
+            or yn < 0
+            or y_limit >= y_limit
+        ):
+            new_coordinates.append((xr, yr))
+        else:
+            new_coordinates.append((xn, yn))
+    return new_coordinates
+
+
+def find_shelter_for_all_robots(robots, shelters, maze, distance_dict):
+
+    distance = float("inf")
+    to_explore = [(distance, robots)]
+    heapify(to_explore)
+    seen = set()
+    while to_explore:
+        current = heappop(to_explore)
+        distance, robots = current
+        seen.add((distance, tuple(robots)))
+        if all_in_shelter(robots, maze):
+            return distance
+
+        min_distance = float("inf")
+        next = (0, 0)
+        for neighbour in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+            total_distance = 0
+
+            for ind, robot in enumerate(robots):
+                xn, yn = neighbour
+                x, y = robot
+                x_next = xn + x
+                y_next = yn + y
+
+                d = distance_dict[(x_next, y_next)]
+                heuristic = get_heuristic(robot, shelters[ind])
+                total_distance += d + heuristic
+                if total_distance < min_distance:
+                    min_distance = total_distance
+                    next = neighbour
+            new_coordinates = move_all(robots, next, maze)
+            if (min_distance, tuple(new_coordinates)) not in seen:
+                heappush(to_explore, (min_distance, new_coordinates))
+    return distance
+
+
+distance = find_shelter_for_all_robots(robots, shelters, maze, distance_dict)
+print(distance)
