@@ -1,3 +1,4 @@
+import dis
 from collections import defaultdict, deque
 from heapq import heapify, heappop, heappush
 
@@ -86,10 +87,10 @@ def get_distance_of_every_tile_from_shelter(end, start, maze):
     while q:
         current, distance = q.pop()
 
+        dict[current] = distance
         if current == start:
             return dict
         visited.add(current)
-        dict[current] = distance
         for neighbour in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
             xn, yn = neighbour
             x, y = current
@@ -123,6 +124,7 @@ for i in range(len(robots)):
     robot = robots[i]
     distance = get_distance_of_every_tile_from_shelter(shelter, robot, maze)
     distance_dict = distance_dict | distance
+    print(distance_dict)
 
 
 def get_heuristic(current, goal):
@@ -134,7 +136,8 @@ def all_in_shelter(robots, maze):
     for x, y in robots:
         if maze[x][y] != "S":
             return False
-    return True
+
+    return all
 
 
 def move_all(robots, next, maze):
@@ -144,55 +147,65 @@ def move_all(robots, next, maze):
     x, y = next
     for xr, yr in robots:
         xn = xr + x
-        yn = yr + x
-        if (
-            maze[xn][yn] == "#"
-            or xn < 0
-            or xn >= x_limit
-            or yn < 0
-            or y_limit >= y_limit
-        ):
+        yn = yr + y
+        if maze[xn][yn] == "#" or xn < 0 or xn >= x_limit or yn < 0 or yn >= y_limit:
             new_coordinates.append((xr, yr))
         else:
             new_coordinates.append((xn, yn))
-    return new_coordinates
+    # print("try moving", new_coordinates)
+    return tuple(new_coordinates)
 
 
-def find_shelter_for_all_robots(robots, shelters, maze, distance_dict):
+def find_shelter_for_all_robots(robots, shelters, maze, distance_dict, count):
 
-    distance = float("inf")
-    to_explore = [(distance, robots)]
+    distances = []
+    for i, each in enumerate(robots):
+        goal = shelters[i]
+        heuristic = get_heuristic(each, goal)
+        distances.append(heuristic)
+    distance = max(distances)
+
+    to_explore = [(distance, (0, 0), distance, count)]
     heapify(to_explore)
     seen = set()
     while to_explore:
         current = heappop(to_explore)
-        distance, robots = current
-        seen.add((distance, tuple(robots)))
+        distance, next, distance, count = current
+        print("Robots are here", robots)
+        seen.add(tuple(robots))
+        robots = move_all(robots, next, maze)
         if all_in_shelter(robots, maze):
-            return distance
+            return count
 
-        min_distance = float("inf")
-        next = (0, 0)
-        for neighbour in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
-            total_distance = 0
+        potential_next = []
 
+        for offset in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+            heuristics = []
+            next = []
             for ind, robot in enumerate(robots):
-                xn, yn = neighbour
+                xn, yn = offset
                 x, y = robot
                 x_next = xn + x
                 y_next = yn + y
-
+                goal = shelters[ind]
+                if maze[x_next][y_next] == "#":
+                    continue
                 d = distance_dict[(x_next, y_next)]
-                heuristic = get_heuristic(robot, shelters[ind])
-                total_distance += d + heuristic
-                if total_distance < min_distance:
-                    min_distance = total_distance
-                    next = neighbour
-            new_coordinates = move_all(robots, next, maze)
-            if (min_distance, tuple(new_coordinates)) not in seen:
-                heappush(to_explore, (min_distance, new_coordinates))
-    return distance
+                heuristic = get_heuristic(robot, goal)
+                # print("goal", goal)
+                # print("heuristic ", heuristic)
+                heuristics.append(heuristic + count)
+                # print("new total distance", total_distance)
+            if not heuristics:
+                continue
+            max_h = max(heuristics)
+            potential_next.append((max_h, offset))
+        potential_next.sort(key=lambda x: x[0])
+        distance, (x, y) = potential_next[0]
+        heappush(to_explore, (distance, (x, y), distance, count))
+    print(robots)
+    return count
 
 
-distance = find_shelter_for_all_robots(robots, shelters, maze, distance_dict)
+distance = find_shelter_for_all_robots(robots, shelters, maze, distance_dict, 0)
 print(distance)
